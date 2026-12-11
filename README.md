@@ -1,43 +1,61 @@
-# Redução de faltas em consultas (no-show) em clínicas
+# Redução de faltas (no-show) em consultas médicas
 
-Projeto final de **Análise de Dados e BI**, com o professor Daniel Brandão.
-
-**Equipe:** Cauê Franco, Lucio Lima e Daniel Vieira.
+Análise de dados de ponta a ponta sobre faltas em consultas: parte de uma base pública bruta, passa pela limpeza e
+pela análise em Python e termina num dashboard publicado e numa recomendação de ação. Todas as peças saem de **uma só
+base tratada** (`dados/tratados/consultas_tratadas.csv`), com as mesmas definições e os mesmos números nos notebooks,
+no dashboard e na documentação.
 
 **Dashboard:** <https://cauedev30.github.io/analise-no-show-consultas/>
 
-**Relatório final (PDF):** [docs/relatorio/relatorio-projeto-final.pdf](docs/relatorio/relatorio-projeto-final.pdf) ·
-**Slides apresentados:** [docs/slides/slides-apresentacao.pdf](docs/slides/slides-apresentacao.pdf)
-
 ![Dashboard, aba Visão geral](dashboard/imagens/visao-geral.png)
 
-O projeto parte de uma base pública de consultas, limpa os dados, analisa quem falta mais e termina numa recomendação.
-Tudo o que está aqui sai de **uma só base tratada** (`dados/tratados/consultas_tratadas.csv`), com as mesmas definições
-e os mesmos números nos notebooks, no dashboard, nos documentos e nos slides.
+## Principais resultados
+
+- **1 em cada 5 pacientes agendados falta** (20,2% de 110.521 consultas).
+- **A espera é o fator mais associado à falta.** Quem marca para o mesmo dia falta em 4,6% das consultas; quem marca
+  com antecedência, em 28,5%. A partir de 16 dias de espera, a taxa passa de 32%.
+- **Existe um grupo de maior risco fácil de achar no agendamento:** pacientes de 13 a 29 anos com 16 dias ou mais de
+  espera. São 4,9% da agenda, faltam em **40,2%** (o dobro da média) e somam **1.083 faltas a mais em seis semanas**
+  do que se faltassem como a média.
+- **O lembrete por SMS parece aumentar a falta, mas é correlação espúria.** Na comparação crua, quem recebeu SMS falta
+  mais (27,6% contra 16,7%), porque o SMS só vai para quem marca com antecedência. Dentro de cada faixa de espera,
+  a taxa com SMS é menor.
+- **Recomendação:** um agente de disparo de lembretes focado no grupo de maior risco, validado primeiro em teste A/B.
 
 ## O problema
 
 No-show é quando o paciente marca a consulta e não comparece, sem avisar. A clínica perde capacidade de atendimento:
-o horário vago não é reaproveitado e quem estava na fila não consegue vaga. Nos dados deste projeto, cerca de 1 em
-cada 5 agendados falta (**20,2%**).
+o horário vago não é reaproveitado e quem estava na fila não consegue vaga.
 
 **Pergunta central:** quem tem mais chance de faltar e o que a clínica pode fazer para reduzir isso?
 
-**Setor:** Saúde Privada. A base usada indica consultas da rede pública (tem a coluna de Bolsa Família e bairros de
-Vitória, ES) e entra como **aproximação** do comportamento de falta numa clínica. A premissa está explicada na seção
-**D** do [processo](docs/processo.md).
+A base usada indica consultas da rede pública (tem a coluna de Bolsa Família e bairros de Vitória, ES) e entra como
+**aproximação** do comportamento de falta numa clínica privada. A premissa está explicada na seção
+[D](docs/processo.md#d-defina-o-objetivo) do processo.
 
-### Os quatro pontos da proposta
+## Destaques técnicos
 
-| Ponto | Como ficou |
+- **Uma fonte de verdade.** O Python calcula e a página só mostra: o script
+  [`gerar_dados_dashboard.py`](scripts/gerar_dados_dashboard.py) lê a base tratada e grava os números do dashboard num
+  JSON. A única conta que a página faz é a dos filtros, pela mesma definição de taxa de falta.
+- **Reprodutível.** O arquivo original nunca é alterado e tem o SHA-256 conferido; cada passo da limpeza termina numa
+  checagem automática (`assert`); as bibliotecas Python têm versões fixas.
+- **Testado.** 18 testes em Python conferem o JSON do dashboard contra os números oficiais, e 79 testes no Vitest
+  cobrem as contas e os componentes da página.
+- **CI/CD.** A cada push que mexe no dashboard, o GitHub Actions roda o lint, os testes e o build e publica o site no
+  GitHub Pages.
+- **Rigor na leitura.** Os achados são descritivos: mostram associação, não causa. A comparação crua do SMS foi
+  controlada pela espera, e as amostras pequenas (o sábado, bairros com poucas consultas) aparecem sinalizadas.
+
+## Stack
+
+| Camada | Ferramentas |
 |---|---|
-| **Problema** | Cerca de 1 em cada 5 pacientes agendados falta à consulta (20,2%). O horário vago não é reaproveitado e quem está na fila fica sem vaga |
-| **Dataset** | *Medical Appointment No Shows* (Kaggle): 110.527 consultas, 14 colunas, única fonte do projeto |
-| **Ferramenta** | Python (Pandas, Matplotlib, Seaborn) em notebooks Jupyter para a limpeza, a análise e os números do dashboard; uma página web (Next.js/React) para exibir o dashboard; GitHub para o código, a documentação e a publicação |
-| **Objetivo da solução** | Mostrar quem tem mais chance de faltar e recomendar uma ação: um agente de disparo de lembretes, que dá atenção extra ao grupo de maior risco |
-
-A ferramenta do dashboard e a solução mudaram em relação à proposta. O que mudou e por quê está em
-["O que mudou"](docs/processo.md#o-que-mudou-de-uma-entrega-para-a-outra-e-por-quê), no processo.
+| Limpeza e análise | Python 3.12, Pandas, Matplotlib, Seaborn, Jupyter |
+| Testes dos dados | pytest |
+| Dashboard | Next.js, React, TypeScript, Tailwind CSS, Recharts |
+| Testes do dashboard | Vitest |
+| Publicação | GitHub Actions e GitHub Pages |
 
 ## Fonte dos dados
 
@@ -49,11 +67,11 @@ A ferramenta do dashboard e a solução mudaram em relação à proposta. O que 
 - O arquivo original (`dados/original/KaggleV2-May-2016.csv`) **nunca é alterado**: a limpeza só lê esse arquivo e grava o
   resultado em outro lugar (`dados/tratados/`).
 
-**Como os dados foram obtidos.** Baixamos o arquivo do link acima em 2026-11-10: um `.zip` de 2,5 MB com um único CSV,
-`KaggleV2-May-2016.csv` (10,7 MB). Esse CSV foi colocado em `dados/original/` sem nenhuma alteração. Não houve coleta
-própria, raspagem nem junção com outra base: **é a única fonte de dados do projeto**. O SHA-256 do arquivo é
-`9132d3e7d0246617df9041d3764f20ad6f08e7b0d9f0997fa254fc5e52eda27d`, o mesmo do CSV que está dentro do `.zip` baixado e do arquivo enviado ao professor. Os números que
-descrevem o original (110.527 consultas, 62.299 pacientes, 81 bairros, 22.319 faltas) saem de
+**Como os dados foram obtidos.** O arquivo foi baixado do link acima em 2026-11-10: um `.zip` de 2,5 MB com um único
+CSV, `KaggleV2-May-2016.csv` (10,7 MB), colocado em `dados/original/` sem nenhuma alteração. Não houve coleta própria,
+raspagem nem junção com outra base: **é a única fonte de dados do projeto**. O SHA-256 do arquivo é
+`9132d3e7d0246617df9041d3764f20ad6f08e7b0d9f0997fa254fc5e52eda27d`, o mesmo do CSV que está dentro do `.zip`. Os
+números que descrevem o original (110.527 consultas, 62.299 pacientes, 81 bairros, 22.319 faltas) saem de
 `python scripts/perfil_dataset.py dados/original/KaggleV2-May-2016.csv`.
 
 ## O caminho dos dados
@@ -69,8 +87,7 @@ Kaggle (única fonte)
 ```
 
 O original só é lido. A base tratada alimenta os dois notebooks de análise e o script que calcula os números do
-dashboard. **O Python calcula, a página só mostra.** O diagrama completo está em
-[Como as peças se ligam](docs/processo.md#como-as-peças-se-ligam).
+dashboard. O diagrama completo está em [Como as peças se ligam](docs/processo.md#como-as-peças-se-ligam).
 
 ## Limpeza: [notebooks/01_limpeza.ipynb](notebooks/01_limpeza.ipynb)
 
@@ -101,22 +118,22 @@ passos. Cada um traz o problema, a decisão, a justificativa, o antes e depois e
 São **6 linhas removidas** (110.527 para 110.521) e 14 colunas viraram 19. As 5 consultas do passo 4 eram todas faltas,
 por isso as faltas caem de 22.319 para 22.314, e a taxa de falta continua em 20,2%.
 
-**Definições oficiais** (iguais em todo o projeto): taxa de falta = faltas ÷ consultas, em %; espera = dias de
-calendário entre o agendamento e a consulta (a base só traz a data, sem o horário). Faixas de idade: `0-12`, `13-17`,
-`18-29`, `30-44`, `45-59` e `60+`. Faixas de espera: `Mesmo dia`, `1-7 dias`, `8-15 dias`, `16-30 dias` e `31+ dias`.
+**Definições** (iguais em todo o projeto): taxa de falta = faltas ÷ consultas, em %; espera = dias de calendário entre
+o agendamento e a consulta (a base só traz a data, sem o horário). Faixas de idade: `0-12`, `13-17`, `18-29`, `30-44`,
+`45-59` e `60+`. Faixas de espera: `Mesmo dia`, `1-7 dias`, `8-15 dias`, `16-30 dias` e `31+ dias`.
 
 ## Análise
 
 Os dois notebooks leem só a base tratada. Cada seção tem a pergunta, o código, o gráfico e uma leitura com os números
 que o próprio notebook calculou. Os achados são **descritivos**: mostram associação, não causa.
 
-**Um nome só: "disparo de lembrete".** Na solução, o envio de lembrete se chama **disparo de lembrete**, porque o canal
-pensado é o WhatsApp. Na base, o disparo registrado é o SMS (coluna `recebeu_sms`), e o notebook 02 fala em SMS, como a
-base.
+**Um nome só: "disparo de lembrete".** Na recomendação, o envio de lembrete se chama **disparo de lembrete**, porque o
+canal pensado é o WhatsApp. Na base, o disparo registrado é o SMS (coluna `recebeu_sms`), e o notebook 02 fala em SMS,
+como a base.
 
-### Primeira análise: [notebooks/02_exploracao.ipynb](notebooks/02_exploracao.ipynb)
+### Um fator de cada vez: [notebooks/02_exploracao.ipynb](notebooks/02_exploracao.ipynb)
 
-Um fator de cada vez, em 8 seções:
+Em 8 seções:
 
 1. **A espera é o fator mais associado à falta.** Quem marca para o mesmo dia falta em **4,6%** das consultas; quem
    marca com antecedência, em **28,5%**. A partir de 16 dias a taxa passa de **32%** (32,5% e 33,0%) e praticamente
@@ -135,8 +152,8 @@ Um fator de cada vez, em 8 seções:
 
 ### Grupo de maior risco: [notebooks/03_grupo_de_risco.ipynb](notebooks/03_grupo_de_risco.ipynb)
 
-O notebook 02 deixou uma dúvida: os jovens faltam mais por serem jovens ou por marcarem com mais antecedência? O
-notebook 03 cruza a idade com a espera (6 faixas x 5 faixas) em 4 seções:
+A análise de um fator por vez deixa uma dúvida: os jovens faltam mais por serem jovens ou por marcarem com mais
+antecedência? O notebook 03 cruza a idade com a espera (6 faixas x 5 faixas) em 4 seções:
 
 1. **A idade e a espera pesam juntas.** Em todas as idades a falta sobe com a espera. A célula mais alta é a de 13 a 17
    anos com 31 dias ou mais (**42,5%**); a mais baixa, a de 60 anos ou mais no mesmo dia (**3,1%**). As quatro maiores
@@ -151,12 +168,7 @@ notebook 03 cruza a idade com a espera (6 faixas x 5 faixas) em 4 seções:
 ## O dashboard
 
 Link: <https://cauedev30.github.io/analise-no-show-consultas/>. É uma página web (Next.js/React) publicada no GitHub
-Pages deste repositório, com **duas abas**. O script [`scripts/gerar_dados_dashboard.py`](scripts/gerar_dados_dashboard.py)
-lê a base tratada e grava os números em `dashboard/public/dados/painel.json`; a página só mostra esse arquivo. A única
-conta que ela faz é a dos filtros: somar as consultas e as faltas do recorte e dividir, pela mesma definição de taxa de
-falta.
-
-No topo, uma barra escura com o título e as duas abas.
+Pages deste repositório, com **duas abas** numa barra escura no topo.
 
 - **Visão geral** (o print do começo desta página). Uma faixa com os 4 filtros (faixa de idade, dia da semana, bairro e
   dias de espera) e 3 números (consultas, faltas e taxa de falta). Embaixo, 3 gráficos lado a lado, que mudam com os
@@ -169,10 +181,9 @@ No topo, uma barra escura com o título e as duas abas.
 
 ![Dashboard, aba Grupo de risco e disparo](dashboard/imagens/grupo-de-risco.png)
 
-## O que recomendamos
+## Recomendação: agente de disparo de lembretes
 
-**Um agente de disparo de lembretes para reduzir as faltas.** O projeto **sugere** a solução e não a constrói. O agente
-faz três coisas, uma atrás da outra:
+O projeto **sugere** a solução e não a constrói. O agente faz três coisas, uma atrás da outra:
 
 | Passo | O que faz |
 |---|---|
@@ -187,27 +198,8 @@ faz três coisas, uma atrás da outra:
 o que ainda é associação. Por isso o agente **começa em teste**: metade do grupo de risco recebe o reforço, e a outra
 metade não. Os 1.083 são o tamanho do problema, não quantas faltas o lembrete evitaria. Os dados indicam a rede pública e
 entram como aproximação; a clínica deve repetir o cruzamento com a própria agenda antes de aplicar. A base não tem o
-horário da consulta, só a data, e por isso o risco é medido pela espera. A explicação completa está na seção **S** do
-[processo](docs/processo.md#s-sugira-decisões).
-
-## As entregas ao professor e este repositório
-
-O projeto final usa **o mesmo material** das entregas já feitas: a mesma fonte, o mesmo arquivo original, a mesma
-limpeza, as mesmas definições e os mesmos números. Nada aqui contradiz um envio anterior.
-
-| Entrega | O que foi enviado | Onde está neste repositório |
-|---|---|---|
-| **Proposta do tema** (2026-11-03, aprovada) | Tema, problema, fatores a analisar (espera, idade, dia da semana e lembrete), entregáveis e o dataset | [O problema](#o-problema), seções 2 a 5 do [notebook 02](notebooks/02_exploracao.ipynb) e seção **S** do [processo](docs/processo.md) |
-| **Entrega 2: Dados** (2026-11-10) | Fonte, autor e licença, descrição da base, dicionário das 14 colunas e os 7 pontos a tratar na limpeza | [Fonte dos dados](#fonte-dos-dados) e os 9 passos do [notebook 01](notebooks/01_limpeza.ipynb), que tratam os 7 pontos um a um |
-| **Entrega 3: dados tratados, limpeza e primeira análise** (2026-11-18) | O link deste repositório e o resumo da etapa | `dados/original/`, `dados/tratados/`, os notebooks 01 e 02 e o [processo](docs/processo.md) |
-| **Projeto final** (feito e apresentado em 2026-11-24; enviado pelo link deste repositório) | Dashboard (página web), a análise do grupo de maior risco, a recomendação e a apresentação executiva (slides e dashboard) | [Notebook 03](notebooks/03_grupo_de_risco.ipynb), [`scripts/`](scripts/), [`dashboard/`](dashboard/), o [dashboard publicado](https://cauedev30.github.io/analise-no-show-consultas/), o [guia de estudo](docs/guia-de-estudo.md) e o [plano](docs/plano-projeto-final.md) |
-| **Entrega 4: versão final** (2026-11-25) | O link deste repositório, com o relatório em PDF no modelo da disciplina, o link do dashboard e as duas bases (original e tratada) | O [relatório](docs/relatorio/relatorio-projeto-final.pdf), os [slides apresentados](docs/slides/slides-apresentacao.pdf), o [dashboard publicado](https://cauedev30.github.io/analise-no-show-consultas/), `dados/original/` e `dados/tratados/` |
-
-A conferência ponto a ponto (o que cada entrega disse e onde isso foi cumprido) e o que mudou de uma entrega para a
-outra estão nas seções [Coerência com as entregas ao professor](docs/processo.md#coerência-com-as-entregas-ao-professor)
-e [O que mudou](docs/processo.md#o-que-mudou-de-uma-entrega-para-a-outra-e-por-quê) do processo. A apresentação, feita em
-2026-11-24, tem de 5 a 10 minutos: 7 slides (a capa e um por letra do D.E.I.L.A.S) e depois o dashboard ao vivo. O conteúdo dos slides, as
-decisões com o porquê e as perguntas que o professor pode fazer estão no [guia de estudo](docs/guia-de-estudo.md).
+horário da consulta, só a data, e por isso o risco é medido pela espera. A explicação completa está na seção
+[S](docs/processo.md#s-sugira-decisões) do processo.
 
 ## Estrutura das pastas
 
@@ -220,7 +212,7 @@ decisões com o porquê e as perguntas que o professor pode fazer estão no [gui
 │   └── tratados/consultas_tratadas.csv    # base tratada: 110.521 linhas, 19 colunas
 ├── notebooks/
 │   ├── 01_limpeza.ipynb                   # limpeza (lê o original, grava a base tratada)
-│   ├── 02_exploracao.ipynb                # primeira análise (lê só a base tratada)
+│   ├── 02_exploracao.ipynb                # um fator de cada vez (lê só a base tratada)
 │   └── 03_grupo_de_risco.ipynb            # espera x idade, grupo de maior risco (lê só a base tratada)
 ├── scripts/
 │   ├── perfil_dataset.py                  # conferência inicial do dataset original
@@ -232,11 +224,7 @@ decisões com o porquê e as perguntas que o professor pode fazer estão no [gui
 │   ├── public/dados/painel.json           # os números que a página mostra (gerados pelo script)
 │   └── imagens/                           # prints do dashboard
 ├── docs/
-│   ├── processo.md                        # o como e o porquê de cada etapa (método D.E.I.L.A.S)
-│   ├── guia-de-estudo.md                  # resumo para a equipe estudar e o conteúdo dos slides
-│   ├── plano-projeto-final.md             # o plano do projeto final, tarefa a tarefa
-│   ├── relatorio/                         # relatório final no modelo da disciplina (PDF e docx)
-│   └── slides/slides-apresentacao.pdf     # os slides apresentados em 2026-11-24
+│   └── processo.md                        # o como e o porquê de cada etapa, da pergunta à recomendação
 └── .github/workflows/publicar-dashboard.yml   # roda lint, testes e build e publica no GitHub Pages
 ```
 
@@ -278,8 +266,11 @@ npm run dev     # abre em http://localhost:3000
 npm run build   # gera o site estático em dashboard/out/
 ```
 
-A cada push que mexe em `dashboard/`, o GitHub Actions roda o lint, os testes e o build e publica o site no GitHub Pages.
-
 **Nota técnica ao abrir a base tratada no Excel ou em outra ferramenta:** importe `paciente_id` como **texto**. Ele é só
 um identificador, e 5 IDs vêm escritos como `NNNNE-5` no original (por exemplo `9377952927E-5`) e foram mantidos assim.
 Importados como número, o programa pode alterá-los.
+
+## Autoria
+
+Desenvolvido por **Cauê Franco** ([@cauedev30](https://github.com/cauedev30)) e **Daniel Vieira**
+([@dv-dev1](https://github.com/dv-dev1)).
